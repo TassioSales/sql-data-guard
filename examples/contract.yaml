@@ -1,0 +1,42 @@
+name: vendas_star_schema
+tables:
+  - name: dim_clientes
+    source: dim_clientes.csv
+    min_rows: 3
+    required_columns: [cliente_id, nome, cpf]
+    checks:
+      - type: not_null
+        column: cliente_id
+      - type: unique
+        column: cliente_id
+      - type: regex
+        column: cpf
+        pattern: '^\d{3}\.\d{3}\.\d{3}-\d{2}$'
+
+  - name: fato_vendas
+    source: fato_vendas.csv
+    min_rows: 5
+    required_columns: [venda_id, cliente_id, valor_brl, data_venda]
+    checks:
+      - type: not_null
+        column: venda_id
+      - type: unique
+        column: venda_id
+      - type: range
+        column: valor_brl
+        min: 0.01
+        max: 1000000
+      - type: iqr_outliers
+        column: valor_brl
+        max_ratio: 0.25
+        severity: warning
+      - type: benford
+        column: valor_brl
+        max_mad: 0.20
+        severity: warning
+
+relationships:
+  - fact_table: fato_vendas
+    fact_column: cliente_id
+    dim_table: dim_clientes
+    dim_column: cliente_id
